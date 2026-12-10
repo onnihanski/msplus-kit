@@ -10,4 +10,12 @@ export {
   MAX_EFFECTS, MAX_PER_CATEGORY, CATEGORY_ORDER, categoryRank, categoryFits, sortByOrder, isValidValue, validateChain,
 } from './rules.js';
 export { createRng, randomSeed } from './random.js';
+export {
+  MAX_NAME_LENGTH, PATCH_NAME_LENGTH, NOTES_LENGTH, AUTHOR_LENGTH, BASED_ON_LENGTH, MAX_SEED,
+  patchExtras, cleanNotes, cleanName, cleanLine, cleanNickname, checkRecipe,
+} from './recipe.js';
+export {
+  LINK_VERSION, SETLIST_VERSION, MAX_SETLIST,
+  encodeRecipe, decodeRecipe, linkKind, linkPedalId, encodeSetlist, decodeSetlist,
+} from './links.js';
 export { fitValues } from './borrow.js';

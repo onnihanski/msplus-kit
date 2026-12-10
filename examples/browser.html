@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>msplus-kit: open a share link</title>
+<!-- Serve the package folder (python -m http.server) and open examples/browser.html#v2/b2four/... -->
+<pre id="out">Add a share link after # in the address.</pre>
+<script type="module">
+  import { getPedal, linkPedalId, loadPedalData, decodeRecipe } from '../src/index.js';
+  const link = location.hash.slice(1);
+  const out = document.getElementById('out');
+  const pedalId = linkPedalId(link);
+  if (pedalId) {
+    const pedal = getPedal(pedalId);
+    const { effectsById } = await loadPedalData(pedal);
+    const { recipe, error } = decodeRecipe(link, effectsById, pedal);
+    out.textContent = error ? `Can't open it: ${error}`
+      : recipe.slots.map((s, i) => `${i + 1}. ${s.name}: ${JSON.stringify(s.values)}`).join('\n');
+  }
+</script>
+</html>
