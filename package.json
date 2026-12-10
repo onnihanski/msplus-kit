@@ -1,0 +1,54 @@
+{
+  "name": "msplus-kit",
+  "version": "0.0.0",
+  "description": "Effect data, chain rules, knob steps and share-link formats for Zoom MultiStomp-family pedals (B2 FOUR, G2 FOUR, MS-60B+). Unofficial.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Onni Hanski",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onnihanski/msplus-kit.git"
+  },
+  "homepage": "https://github.com/onnihanski/msplus-kit#readme",
+  "keywords": [
+    "zoom",
+    "b2four",
+    "g2four",
+    "ms-60b",
+    "multistomp",
+    "effects",
+    "bass",
+    "guitar",
+    "pedal",
+    "patch"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./node": {
+      "types": "./types/node.d.ts",
+      "default": "./src/node.js"
+    },
+    "./src/*": "./src/*",
+    "./data/*": "./data/*",
+    "./package.json": "./package.json"
+  },
+  "types": "./types/index.d.ts",
+  "files": [
+    "src/",
+    "data/",
+    "types/*.d.ts",
+    "docs/",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "npx -y -p typescript@5 tsc -p types/tsconfig.json"
+  }
+}
