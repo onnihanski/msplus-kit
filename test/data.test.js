@@ -14,6 +14,7 @@ test('data/index.json lists every pedal with its files and data version', () => 
     const entry = index.pedals[pedal.id];
     assert.equal(entry.effects, pedal.data.effects);
     assert.equal(entry.rhythms, pedal.data.rhythms);
+    assert.equal(entry.midi, pedal.data.midi);
     const file = read(`data/${pedal.data.effects}`);
     assert.equal(file.format, 'msplus-kit.effects');
     assert.equal(file.pedal, pedal.id);
@@ -69,4 +70,19 @@ test('rhythm patterns: the manual\'s 68, the same on B2 and G2', () => {
   assert.equal(b2.patterns[0], 'GUIDE');
   assert.equal(b2.patterns.at(-1), 'METRO');
   assert.deepEqual([b2.minBpm, b2.maxBpm], [40, 250]);
+});
+
+test('MIDI data: one entry per effect and knob, and identity bytes for pedals with a MIDI name', () => {
+  const midi = read('data/b2four/midi.json');
+  assert.equal(midi.format, 'msplus-kit.midi');
+  assert.ok(midi.unverified.length > 0, 'say what is not checked on hardware');
+  const { effects } = read('data/b2four/effects.json');
+  for (const e of effects) {
+    assert.ok(midi.effects[e.id], e.id);
+    assert.equal(midi.effects[e.id].params.length, e.params.length, e.id);
+  }
+  for (const p of Object.values(PEDALS)) {
+    if (p.midiName) assert.ok(p.midi && p.midi.family.length === 2 && p.midi.model.length === 2, p.id);
+    else assert.equal(p.midi, null, p.id);
+  }
 });

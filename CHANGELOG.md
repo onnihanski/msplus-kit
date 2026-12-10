@@ -11,6 +11,23 @@ Promises kept in every release:
 - An effect id and the order of its knobs never change
   (`test/knob-order.test.js`). New effects and new list values at the end are fine.
 
+## 0.3.0 — 2026-12-10
+
+- The MIDI SysEx protocol, moved from BassFXGen: `sysex` (identity, parameter
+  edits, recipe to messages, patch name and level), `patch` (PTCF dumps, slot
+  read/write messages, recipe from a patch), `live-sync`.
+- `backup`: pedal backup files are now written as `msplus.patch-backup` v1;
+  BassFXGen's `bassfxgen.zoom-backup` files read the same. `readBackup` and
+  `isPatchBackup` moved here from BassFXGen's librarian.
+- Pedal profiles carry their MIDI identity (`midi`), and `KNOWN_PEDALS` is made
+  from them. `pedalForMidiName()`.
+- `loadPedalData` also returns `midiMap`.
+
+### Data
+
+- `b2four-2026.12.1`: adds `b2four/midi.json` (effect IDs and raw knob values from
+  thammer/zoom-explorer), with lists of what is and isn't checked on hardware.
+
 ## 0.2.0 — 2026-12-10
 
 - Share links: `encodeRecipe`, `decodeRecipe`, `encodeSetlist`, `decodeSetlist`,
