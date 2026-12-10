@@ -1,6 +1,6 @@
 {
   "name": "msplus-kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Effect data, chain rules, knob steps and share-link formats for Zoom MultiStomp-family pedals (B2 FOUR, G2 FOUR, MS-60B+). Unofficial.",
   "type": "module",
   "license": "MIT",
