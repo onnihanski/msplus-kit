@@ -1,4 +1,4 @@
 {
   "compilerOptions": { "strict": true, "noEmit": true, "module": "NodeNext", "moduleResolution": "NodeNext", "target": "ES2022", "lib": ["ES2022", "DOM"] },
-  "files": ["index.d.ts", "node.d.ts", "check.ts"]
+  "files": ["index.d.ts", "node.d.ts", "transports/memory.d.ts", "transports/webmidi.d.ts", "transports/node-midi.d.ts", "check.ts"]
 }

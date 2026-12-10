@@ -12,7 +12,10 @@ Pedal facts and formats for Zoom MultiStomp-family effect pedals:
 - A seeded random number generator, so a seed always gives the same recipe.
 - The pedal's MIDI SysEx protocol as pure byte builders and parsers: identify the
   pedal, send a recipe, read and build patch dumps, back up every slot, and send
-  only what changed (live sync). No Web MIDI inside; you bring the connection.
+  only what changed (live sync).
+- A connection that talks to the pedal over any MIDI transport (Web MIDI,
+  Node/Electron, or a pretend pedal for tests), with the one safe way to write:
+  back up first, write only to empty slots, check before and after.
 
 Plain JavaScript modules and JSON. No dependencies, no build step. Runs in
 browsers, Node 20+, workers and apps.
@@ -69,6 +72,12 @@ const data = await loadPedalData(pedal, { load: nodeLoader() });
 | `patch` | Patch dumps: `parsePTCF`, `patchToRecipe`, `buildPatch`, slot read/write messages, checksum |
 | `backup` | `makeBackup`, `readBackup` (`msplus.patch-backup`; also reads BassFXGen's `bassfxgen.zoom-backup`) |
 | `live-sync` | `liveDiff`, `applySent`, `applyIncoming`: send only the knobs that changed |
+| `connection` | `connectPedal`, `sendMessages`, `readCurrentPatch`, `readSlot`, `downloadAll`, `writeSlotIfEmpty`, `loadSetlist`, `findEmptyRun`, `formatLogLine` |
+
+Transports (how bytes reach the pedal) are separate imports:
+`msplus-kit/transports/webmidi` (browsers), `msplus-kit/transports/node-midi`
+(Node or Electron with the `@julusian/midi` package, which you install), and
+`msplus-kit/transports/memory` (a pretend B2 FOUR for tests and demos).
 
 Data files are in `data/<pedal>/` (`effects.json`, `rhythms.json`, and for the
 B2 FOUR `midi.json` with Zoom effect IDs and raw knob values), listed in
@@ -85,8 +94,28 @@ B2 FOUR `midi.json` with Zoom effect IDs and raw knob values), listed in
 | Send a recipe to the current patch | Effect IDs answer as expected; not every knob value checked | No effect IDs | No MIDI data |
 | Write a patch to a memory slot (`slotWriteMessage`) | **Not tested on hardware** | No | No |
 
-Back up every patch before writing anything to a pedal, and write only to empty
-slots. A ready-made connection with those checks built in is planned for v0.4.
+## Talking to the pedal
+
+```js
+import { connectPedal, downloadAll, makeBackup, writeSlotIfEmpty, buildPatch, rawValue } from 'msplus-kit';
+import { webMidiTransports } from 'msplus-kit/transports/webmidi';
+
+const { connection } = await connectPedal(await webMidiTransports());
+const { info, patches, session } = await downloadAll(connection); // reads every slot, writes nothing
+save(makeBackup({ pedalName: connection.pedal.name, firmware: connection.identity.version,
+  patchesPerBank: info.patchesPerBank, patches }));                 // keep this file
+
+const [number] = [...session.empty];                                 // a slot the backup found empty
+await writeSlotIfEmpty(connection, session, number, (template) =>
+  buildPatch(template, recipe, effectsById, midiMap, 'Funk', rawValue, connection.pedal.nameLength));
+```
+
+`writeSlotIfEmpty` is the only write the package exports. It refuses a slot
+unless a backup on the same connection (`downloadAll`) found it empty, reads the
+slot again right before writing (it must still be empty), and reads it back
+after (it must be the same bytes). Problems throw a `PedalWriteError` with a
+`code`. `loadSetlist` does the same for several patches in consecutive empty
+slots. The slot write itself has **not been tested on a real pedal yet**.
 
 ## Licence
 

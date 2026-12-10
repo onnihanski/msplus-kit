@@ -11,6 +11,19 @@ Promises kept in every release:
 - An effect id and the order of its knobs never change
   (`test/knob-order.test.js`). New effects and new list values at the end are fine.
 
+## 0.4.0 — 2026-12-10
+
+- `connection`: `PedalConnection` over any transport (`{ name, send, listen, close }`),
+  `connectPedal` (Identity Request on each candidate), `sendMessages`,
+  `readCurrentPatch`, `readSlot`, `downloadAll` (also returns a write `session`),
+  `writeSlotIfEmpty` and `loadSetlist` (backup first, empty slots only, read
+  before and after; errors are `PedalWriteError` with a `code`), `findEmptyRun`,
+  `slotNumber`/`slotPosition`, `emptySlotNumbers`, `formatLogLine`. Moved from
+  BassFXGen's `midi.js` and `pedal-ui.js`. The raw slot write is not exported.
+- Transports: `transports/webmidi` (same-name port pairs first),
+  `transports/node-midi` (node-midi API, not tried on a pedal), and
+  `transports/memory`, a pretend B2 FOUR for tests and demos.
+
 ## 0.3.0 — 2026-12-10
 
 - The MIDI SysEx protocol, moved from BassFXGen: `sysex` (identity, parameter

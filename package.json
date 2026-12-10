@@ -1,6 +1,6 @@
 {
   "name": "msplus-kit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Effect data, chain rules, knob steps, share links and the MIDI patch protocol for Zoom MultiStomp-family pedals (B2 FOUR, G2 FOUR, MS-60B+). Unofficial.",
   "type": "module",
   "license": "MIT",
@@ -32,6 +32,18 @@
       "types": "./types/node.d.ts",
       "default": "./src/node.js"
     },
+    "./transports/memory": {
+      "types": "./types/transports/memory.d.ts",
+      "default": "./src/transports/memory.js"
+    },
+    "./transports/webmidi": {
+      "types": "./types/transports/webmidi.d.ts",
+      "default": "./src/transports/webmidi.js"
+    },
+    "./transports/node-midi": {
+      "types": "./types/transports/node-midi.d.ts",
+      "default": "./src/transports/node-midi.js"
+    },
     "./src/*": "./src/*",
     "./data/*": "./data/*",
     "./package.json": "./package.json"
@@ -41,6 +53,7 @@
     "src/",
     "data/",
     "types/*.d.ts",
+    "types/transports/*.d.ts",
     "docs/",
     "NOTICE.md"
   ],

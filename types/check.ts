@@ -30,3 +30,24 @@ export async function protocol(reply: number[], backupJson: unknown): Promise<nu
   const backup = readBackup(backupJson);
   return known.size + backup.slots.filter((s) => !s.empty).length;
 }
+
+import { connectPedal, downloadAll, writeSlotIfEmpty, loadSetlist, buildPatch as build, rawValue as raw, PedalWriteError } from './index.js';
+import { createMemoryPedal } from './transports/memory.js';
+
+export async function safeWrite(template: Uint8Array): Promise<number | null> {
+  const pedal = getPedal('b2four');
+  const fake = createMemoryPedal({ pedal, patches: [template, template] });
+  const { connection } = await connectPedal([fake.transport]);
+  const { session } = await downloadAll(connection);
+  const { effectsById, midiMap } = await loadPedalData(pedal, { load: nodeLoader() });
+  if (!midiMap) return null;
+  try {
+    const written = await writeSlotIfEmpty(connection, session, 1, (t) => build(t, { seed: null, slots: [] }, effectsById, midiMap, 'A', raw));
+    const set = await loadSetlist(connection, session, ['B'], (name, t) => build(t, { seed: null, slots: [] }, effectsById, midiMap, name, raw));
+    return set.error ? set.error.number : written.number;
+  } catch (err) {
+    return err instanceof PedalWriteError ? err.number : null;
+  } finally {
+    connection.close();
+  }
+}
