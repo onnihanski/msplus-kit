@@ -1,5 +1,8 @@
 // Compiles only if the types describe the API the README shows.
-import { getPedal, loadPedalData, validateChain, decodeRecipe, encodeRecipe, createRng, gridOf, type RangeParam } from './index.js';
+import {
+  getPedal, loadPedalData, validateChain, decodeRecipe, encodeRecipe, createRng, gridOf, type RangeParam,
+  recipeToMessages, liveDiff, applySent, readBackup, parseIdentityReply, IDENTITY_REQUEST,
+} from './index.js';
 import { nodeLoader } from './node.js';
 
 export async function example(): Promise<string | null> {
@@ -12,4 +15,18 @@ export async function example(): Promise<string | null> {
   const knob = effects[0].params.find((p): p is RangeParam => p.type === 'range');
   if (knob) rng.pick(gridOf(knob));
   return errors.length ? null : encodeRecipe(result.recipe, effectsById, pedal);
+}
+
+export async function protocol(reply: number[], backupJson: unknown): Promise<number> {
+  const pedal = getPedal('b2four');
+  const { effectsById, midiMap } = await loadPedalData(pedal, { load: nodeLoader() });
+  const identity = parseIdentityReply(reply);
+  if (!identity?.pedal || !midiMap) return IDENTITY_REQUEST.length;
+  const result = decodeRecipe('v2/b2four/dynamic-compressor:6,1,40,80', effectsById, pedal);
+  if (!result.recipe) return 0;
+  const messages = recipeToMessages(result.recipe, effectsById, midiMap, identity.pedal.deviceId, { name: 'Funk', nameLength: 14 });
+  const toSend = liveDiff(messages, null);
+  const known = applySent(null, toSend, toSend.map(() => true));
+  const backup = readBackup(backupJson);
+  return known.size + backup.slots.filter((s) => !s.empty).length;
 }

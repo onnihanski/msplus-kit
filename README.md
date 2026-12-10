@@ -10,6 +10,9 @@ Pedal facts and formats for Zoom MultiStomp-family effect pedals:
   (`set1/...`), the format [BassFXGen](https://onnihanski.github.io/BassFXGen/)
   uses. Old links keep working forever ([format](docs/link-format.md)).
 - A seeded random number generator, so a seed always gives the same recipe.
+- The pedal's MIDI SysEx protocol as pure byte builders and parsers: identify the
+  pedal, send a recipe, read and build patch dumps, back up every slot, and send
+  only what changed (live sync). No Web MIDI inside; you bring the connection.
 
 Plain JavaScript modules and JSON. No dependencies, no build step. Runs in
 browsers, Node 20+, workers and apps.
@@ -62,8 +65,13 @@ const data = await loadPedalData(pedal, { load: nodeLoader() });
 | `links` | `encodeRecipe`, `decodeRecipe`, `encodeSetlist`, `decodeSetlist`, `linkKind` |
 | `random` | `createRng(seed)` (mulberry32), `randomSeed()` |
 | `borrow` | `fitValues`: fit B2 knob values to the MS-60B+'s version of an effect |
+| `sysex` | `IDENTITY_REQUEST`, `parseIdentityReply`, `recipeToMessages`, `paramEdit`, patch name and level |
+| `patch` | Patch dumps: `parsePTCF`, `patchToRecipe`, `buildPatch`, slot read/write messages, checksum |
+| `backup` | `makeBackup`, `readBackup` (`msplus.patch-backup`; also reads BassFXGen's `bassfxgen.zoom-backup`) |
+| `live-sync` | `liveDiff`, `applySent`, `applyIncoming`: send only the knobs that changed |
 
-Data files are in `data/<pedal>/` (`effects.json`, `rhythms.json`), listed in
+Data files are in `data/<pedal>/` (`effects.json`, `rhythms.json`, and for the
+B2 FOUR `midi.json` with Zoom effect IDs and raw knob values), listed in
 `data/index.json`. Each has a `dataVersion`; see [CHANGELOG.md](CHANGELOG.md).
 
 ## What has been checked on hardware
@@ -73,8 +81,12 @@ Data files are in `data/<pedal>/` (`effects.json`, `rhythms.json`), listed in
 | Effect list and ranges | From Zoom's PDF | From Zoom's PDF | From Zoom's PDF |
 | Knob steps | Checked on a pedal | Copied from B2 (GUESS) | Copied from B2 (GUESS) |
 | Default chain order | Convention, not a pedal rule | GUESS | GUESS |
+| Identify, read current patch, read slots, back up all | Checked (fw 1.00) | Not tested | No MIDI data |
+| Send a recipe to the current patch | Effect IDs answer as expected; not every knob value checked | No effect IDs | No MIDI data |
+| Write a patch to a memory slot (`slotWriteMessage`) | **Not tested on hardware** | No | No |
 
-MIDI and SysEx (reading and writing patches) are planned for v0.3 and v0.4.
+Back up every patch before writing anything to a pedal, and write only to empty
+slots. A ready-made connection with those checks built in is planned for v0.4.
 
 ## Licence
 

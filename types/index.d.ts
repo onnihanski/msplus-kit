@@ -10,12 +10,22 @@ export interface PedalProfile {
   family: string;
   pedalEffects: boolean;
   midiName: string | null;
+  midi: PedalMidi | null;
   borrowsFrom?: PedalId;
   maxEffects: number;
   maxOtherEffects: number;
   maxPerCategory: Record<string, number>;
   categoryOrder: string[];
-  data: { effects: string; rhythms?: string };
+  data: { effects: string; rhythms?: string; midi?: string };
+}
+
+export interface PedalMidi {
+  family: [number, number];
+  model: [number, number];
+  deviceId: number;
+  slots: number;
+  nameLength: number;
+  maxLevel: number;
 }
 
 export interface StepPart { from: number; to?: number; step?: number }
@@ -71,14 +81,21 @@ export interface PedalData {
   effects: Effect[];
   effectsById: Map<string, Effect>;
   rhythms: Rhythms | null;
+  midiMap: MidiMap | null;
   dataVersion: string;
 }
+
+/** data/<pedal>/midi.json "effects": Zoom effect IDs and how each knob maps to raw values. */
+export interface MidiParamSpec { raw: 'index' | 'linear' | 'table'; start?: number; step?: number; max?: number; values?: string[]; [key: string]: unknown }
+export interface MidiEffect { zoomId: string; screenName?: string; params: MidiParamSpec[]; [key: string]: unknown }
+export type MidiMap = Record<string, MidiEffect>;
 
 export type Loader = (path: string) => Promise<any>;
 
 export const PEDALS: Record<'b2four' | 'g2four' | 'ms60bplus', PedalProfile>;
 export const DEFAULT_PEDAL: PedalProfile;
 export function getPedal(id: string): PedalProfile;
+export function pedalForMidiName(midiName: unknown): PedalProfile | null;
 export function pedalLabel(pedal: PedalProfile): string;
 
 export const DATA_URL: URL;
@@ -143,3 +160,101 @@ export function decodeSetlist(hash: string, effectsById: Map<string, Effect>, pe
   Promise<{ setlist: Setlist; skipped: number; error?: undefined } | { error: string; setlist?: undefined }>;
 
 export function fitValues(effect: Effect, values: KnobValues | null | undefined): KnobValues;
+
+// --- Pedal protocol (SysEx). Zoom does not document it; see NOTICE.md. ---
+
+export type Bytes = number[] | Uint8Array;
+export interface KnownPedal {
+  name: string; family: [number, number]; model: [number, number]; deviceId: number;
+  maxEffects: number; nameLength: number; maxLevel: number; profile: PedalProfile;
+}
+export const ZOOM_MANUFACTURER_ID: number;
+export const IDENTITY_REQUEST: number[];
+export const KNOWN_PEDALS: KnownPedal[];
+export function toHex(bytes: Bytes): string;
+export function parseIdentityReply(data: Bytes):
+  { manufacturer: number; family: [number, number]; model: [number, number]; version: string; pedal: KnownPedal | null } | null;
+export function editEnable(deviceId: number): number[];
+export function editDisable(deviceId: number): number[];
+export function encode7(value: number): number[];
+export function decode7(bytes: Bytes): number;
+export const PARAM_ON_OFF: number;
+export const PARAM_EFFECT_ID: number;
+export const FIRST_KNOB: number;
+export function paramEdit(deviceId: number, slot: number, param: number, value: number): number[];
+export function parseParamAck(data: Bytes): { slot: number; param: number; value: number } | null;
+export function isZoomOk(data: Bytes): boolean;
+export function isCurrentPatchDump(data: Bytes): boolean;
+export function expectedReply(bytes: Bytes): { match: (data: Bytes) => boolean; required: boolean };
+export function checkPatchName(name: string, maxLength: number): string | null;
+export const NAME_SLOT: number;
+export function patchNameMessages(deviceId: number, name: string, length: number): number[][];
+export const PATCH_SLOT: number;
+export const PATCH_PARAM_LEVEL: number;
+export function patchLevelMessage(deviceId: number, level: number): number[];
+export function rawValue(param: Param, spec: MidiParamSpec, value: number | string): number;
+export function pedalSlotFor(recipeIndex: number, recipeLength: number, firstSlotIsInput?: boolean): number;
+export interface PedalMessage { bytes: number[]; label: string; optional?: boolean }
+export function recipeToMessages(
+  recipe: Recipe, effectsById: Map<string, Effect>, midiMap: MidiMap, deviceId: number,
+  options?: { clearSlotsUpTo?: number; name?: string; nameLength?: number; level?: number; firstSlotIsInput?: boolean },
+): PedalMessage[];
+
+// --- Patch data (PTCF) ---
+
+export interface PatchEffect { slot: number; on: boolean; zoomId: number; [key: string]: unknown }
+export interface Patch { name: string; effects: PatchEffect[]; [key: string]: unknown }
+export function sevenToEight(seven: Bytes): number[];
+export function eightToSeven(eight: Bytes): number[];
+export function zoomChecksum(data: Bytes): number;
+export function parseCurrentPatchDump(message: Bytes): { data: Uint8Array; checksumOk: boolean } | null;
+export function requestBankInfo(deviceId: number): number[];
+export function isBankInfo(message: Bytes): boolean;
+export function parseBankInfo(message: Bytes): { patchCount: number; patchLength: number; patchesPerBank: number } | null;
+export function requestSlotPatch(deviceId: number, bank: number, program: number): number[];
+export function isSlotPatchDump(message: Bytes): boolean;
+export function parseSlotPatchDump(message: Bytes): { bank: number; program: number; data: Uint8Array; checksumOk: boolean } | null;
+export function parsePTCF(data: Bytes): Patch;
+export function isEmptyPatch(patch: Patch): boolean;
+export function buildPatch(
+  template: Bytes, recipe: Recipe, effectsById: Map<string, Effect>, midiMap: MidiMap, name: string,
+  rawValueFor: typeof rawValue, nameLength?: number,
+): Uint8Array | number[];
+export function slotWriteMessage(deviceId: number, bank: number, program: number, data: Bytes): number[];
+export function valueFromRaw(param: Param, spec: MidiParamSpec, raw: number): { value: number | string | undefined; exact: boolean };
+export function isSkippedId(zoomId: number): boolean;
+export function patchToRecipe(patch: Patch, effects: Effect[], midiMap: MidiMap, pedalId: PedalId):
+  { recipe: Recipe & { source: 'pedal' }; notes: string[] };
+export function requestCurrentPatch(deviceId: number): number[];
+
+// --- Backup files ---
+
+export const BACKUP_FORMAT: 'msplus.patch-backup';
+export const BACKUP_VERSION: number;
+export const LEGACY_BACKUP_FORMATS: string[];
+export interface BackupJson {
+  format: string; version: number; pedal: string; firmware: string | null; createdAt: string; patchesPerBank: number;
+  patches: { number: number; bank: number; program: number; name: string; effectIds: string[]; data: string }[];
+}
+export function hexToBytes(text: unknown): Uint8Array | null;
+export function makeBackup(
+  input: { pedalName: string; firmware: string | null; patchesPerBank: number; patches: { bank: number; program: number; data: Bytes }[]; now?: Date },
+  options?: { format?: string },
+): BackupJson;
+export function isPatchBackup(json: unknown): json is BackupJson;
+export interface BackupSlot {
+  number: number; bank: number; program: number; name: string; empty: boolean;
+  effects: { position: number; on: boolean; zoomId: number }[]; data: Uint8Array | null; error: string | null;
+}
+export function readBackup(json: unknown): {
+  format: string; pedalName: string; profile: PedalProfile | null; firmware: string | null;
+  createdAt: string | null; patchesPerBank: number; slots: BackupSlot[];
+};
+
+// --- Live sync ---
+
+export type KnownState = Map<string, string>;
+export function paramKey(bytes: Bytes): string | null;
+export function liveDiff(messages: PedalMessage[], known: KnownState | null): PedalMessage[];
+export function applySent(known: KnownState | null, messages: PedalMessage[], ok: boolean[]): KnownState;
+export function applyIncoming(known: KnownState | null, data: Bytes): KnownState | null;

@@ -20,9 +20,11 @@ test('loadPedalData reads effects and rhythms with any loader', async () => {
   assert.equal(data.effects.length, 103);
   assert.equal(data.effectsById.get('fliptop').category, 'BASS AMP');
   assert.equal(data.rhythms.patterns.length, 68);
+  assert.equal(data.midiMap.fliptop.zoomId.startsWith('0x'), true);
   assert.match(data.dataVersion, /^b2four-/);
   const ms = await loadPedalData(PEDALS.ms60bplus, { load: nodeLoader() });
   assert.equal(ms.rhythms, null);
+  assert.equal(ms.midiMap, null);
 });
 
 test('checkRecipe cleans a recipe and refuses a bad one', () => {
