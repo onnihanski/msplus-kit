@@ -258,3 +258,64 @@ export function paramKey(bytes: Bytes): string | null;
 export function liveDiff(messages: PedalMessage[], known: KnownState | null): PedalMessage[];
 export function applySent(known: KnownState | null, messages: PedalMessage[], ok: boolean[]): KnownState;
 export function applyIncoming(known: KnownState | null, data: Bytes): KnownState | null;
+
+// --- Connection (any MIDI transport) ---
+
+export interface Transport {
+  name: string;
+  send(bytes: Bytes): void;
+  listen(callback: (data: Uint8Array) => void): void;
+  close(): void;
+}
+export type LogFn = (direction: 'in' | 'out' | 'info', bytes: Bytes | null, note?: string) => void;
+export const REPLY_TIMEOUT_MS: number;
+export const SLOW_REPLY_TIMEOUT_MS: number;
+export type Identity = NonNullable<ReturnType<typeof parseIdentityReply>>;
+export class PedalConnection {
+  constructor(transport: Transport, options?: { log?: LogFn });
+  transport: Transport;
+  pedal: Identity['pedal'];
+  identity: Identity | null;
+  onUnsolicited: ((data: Uint8Array) => void) | null;
+  closed: boolean;
+  send(bytes: Bytes, note?: string): void;
+  request(bytes: Bytes, match: (data: Uint8Array) => boolean, note?: string, timeoutMs?: number): Promise<Uint8Array | null>;
+  close(): void;
+}
+export function connectPedal(transports: Transport[], options?: { log?: LogFn; timeoutMs?: number }):
+  Promise<{ connection: PedalConnection; identity: Identity }>;
+export function sendMessages(
+  connection: PedalConnection, messages: PedalMessage[], onProgress?: (done: number, total: number) => void,
+  options?: { echoTimeout?: number },
+): Promise<{ sent: number; accepted: number; unchanged: string[]; failed: string[]; ok: boolean[] }>;
+export function readCurrentPatch(connection: PedalConnection): Promise<Uint8Array | null>;
+export function readSlot(connection: PedalConnection, bank: number, program: number, note?: string):
+  Promise<{ bank: number; program: number; data: Uint8Array; checksumOk: boolean } | null>;
+export interface SlotPatch { bank: number; program: number; data: Bytes }
+export interface WriteSession { connection: PedalConnection; patchesPerBank: number; empty: Set<number> }
+export function downloadAll(connection: PedalConnection, onProgress?: (done: number, total: number) => void): Promise<{
+  info: { patchCount: number; patchLength: number; patchesPerBank: number };
+  patches: { bank: number; program: number; data: Uint8Array }[]; failed: number[]; session: WriteSession;
+}>;
+export function sessionEmpty(session: WriteSession): number[];
+export type PedalWriteErrorCode =
+  'no-backup' | 'not-empty-in-backup' | 'read-failed' | 'not-empty' | 'no-confirm' | 'readback-mismatch' | 'no-room';
+export class PedalWriteError extends Error {
+  constructor(code: PedalWriteErrorCode, message: string, number?: number | null);
+  code: PedalWriteErrorCode;
+  number: number | null;
+  written: boolean;
+}
+export function writeSlotIfEmpty(
+  connection: PedalConnection, session: WriteSession, number: number, build: (template: Uint8Array) => Bytes,
+): Promise<{ number: number; bank: number; program: number; data: Uint8Array }>;
+export function loadSetlist<T>(
+  connection: PedalConnection, session: WriteSession, items: T[], build: (item: T, template: Uint8Array, index: number) => Bytes,
+  options?: { from?: number; onProgress?: (done: number, total: number, number: number) => void },
+): Promise<{ numbers: (number | null)[]; error: PedalWriteError | null }>;
+export function slotNumber(bank: number, program: number, patchesPerBank: number): number;
+export function slotPosition(number: number, patchesPerBank: number): { bank: number; program: number };
+export function isEmptyData(data: Bytes): boolean;
+export function emptySlotNumbers(patches: SlotPatch[], patchesPerBank: number): number[];
+export function findEmptyRun(emptyNumbers: Iterable<number>, count: number, from?: number): number[] | null;
+export function formatLogLine(direction: 'in' | 'out' | 'info', bytes: Bytes | null, note?: string | null, now?: Date): string;

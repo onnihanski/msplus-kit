@@ -25,3 +25,8 @@ export {
   BACKUP_FORMAT, BACKUP_VERSION, LEGACY_BACKUP_FORMATS, hexToBytes, makeBackup, isPatchBackup, readBackup,
 } from './backup.js';
 export { paramKey, liveDiff, applySent, applyIncoming } from './live-sync.js';
+export {
+  PedalConnection, connectPedal, sendMessages, readCurrentPatch, readSlot, downloadAll, writeSlotIfEmpty, loadSetlist,
+  PedalWriteError, slotNumber, slotPosition, isEmptyData, emptySlotNumbers, findEmptyRun, sessionEmpty, formatLogLine,
+  REPLY_TIMEOUT_MS, SLOW_REPLY_TIMEOUT_MS,
+} from './connection.js';

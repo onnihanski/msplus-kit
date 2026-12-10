@@ -21,3 +21,16 @@ test('the package has no dependencies', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.dependencies, undefined);
 });
+
+// Transports may touch Web MIDI (webmidi.js) but import nothing from outside
+// the package; the pretend pedal is pure like src/.
+test('src/transports/ imports only from the package, memory.js is pure', () => {
+  const dir = new URL('../src/transports/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+    const text = readFileSync(new URL(file, dir), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    for (const [, spec] of text.matchAll(/from\s+'([^']+)'/g)) {
+      assert.match(spec, /^\.\.\/[a-z-]+\.js$/, `${file} imports ${spec}`);
+    }
+    if (file === 'memory.js') assert.doesNotMatch(text, /\b(window|document|navigator|localStorage|process)\b/, file);
+  }
+});
